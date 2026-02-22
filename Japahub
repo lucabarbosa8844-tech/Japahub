@@ -1,0 +1,447 @@
+-- ==================== JAPA HUB v2.0 ====================
+-- GUI Profissional + Toggle System + Altura Realista
+
+local JapaHub = {}
+local player = game.Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+
+-- ESTADOS
+JapaHub.States = {
+    AutoFarm = false,
+    AutoQuest = false,
+    AutoStats = false,
+    FastAttack = false,
+    Teleport = false,
+    SpeedBoost = false,
+    Fly = false,
+    Aimbot = false,
+    ESP = false,
+    AutoCollect = false,
+    AntiAFK = true,
+    Invisible = false
+}
+
+-- CONFIGURAÇÕES REALISTAS
+JapaHub.Config = {
+    FarmHeight = 6, -- Altura humana (3-6 studs normal, 6-10 boss)
+    AttackRange = 15,
+    AttackSpeed = 0.05,
+    SpeedValue = 100,
+    ESPColor = Color3.fromRGB(255, 0, 0)
+}
+
+-- ANTI-DETECT
+local function safeCall(func, ...)
+    return pcall(func, ...)
+end
+
+-- CRIAR GUI
+function JapaHub:CreateGUI()
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "JapaHub"
+    ScreenGui.Parent = game.CoreGui
+    
+    -- FRAME PRINCIPAL (estilo Redz Hub)
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "Main"
+    MainFrame.Size = UDim2.new(0, 220, 0, 400)
+    MainFrame.Position = UDim2.new(0, 50, 0, 50)
+    MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Active = true
+    MainFrame.Draggable = true
+    MainFrame.Parent = ScreenGui
+    
+    -- CORNER ARREDONDADO
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 8)
+    Corner.Parent = MainFrame
+    
+    -- TÍTULO
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1, 0, 0, 40)
+    Title.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    Title.Text = "🔥 JAPA HUB v2.0"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.TextSize = 18
+    Title.Font = Enum.Font.GothamBold
+    Title.Parent = MainFrame
+    
+    local TitleCorner = Instance.new("UICorner")
+    TitleCorner.CornerRadius = UDim.new(0, 8)
+    TitleCorner.Parent = Title
+    
+    -- CONTAINER DE BOTÕES
+    local Container = Instance.new("ScrollingFrame")
+    Container.Size = UDim2.new(1, -10, 1, -50)
+    Container.Position = UDim2.new(0, 5, 0, 45)
+    Container.BackgroundTransparency = 1
+    Container.ScrollBarThickness = 3
+    Container.CanvasSize = UDim2.new(0, 0, 0, 500)
+    Container.Parent = MainFrame
+    
+    local Layout = Instance.new("UIListLayout")
+    Layout.Padding = UDim.new(0, 5)
+    Layout.Parent = Container
+    
+    -- FUNÇÃO CRIAR BOTÃO TOGGLE
+    local function CreateToggle(name, stateKey, callback)
+        local Button = Instance.new("TextButton")
+        Button.Name = name
+        Button.Size = UDim2.new(1, -10, 0, 35)
+        Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+        Button.Text = "❌ " .. name
+        Button.TextColor3 = Color3.fromRGB(200, 200, 200)
+        Button.TextSize = 14
+        Button.Font = Enum.Font.Gotham
+        Button.Parent = Container
+        
+        local BtnCorner = Instance.new("UICorner")
+        BtnCorner.CornerRadius = UDim.new(0, 6)
+        BtnCorner.Parent = Button
+        
+        Button.MouseButton1Click:Connect(function()
+            JapaHub.States[stateKey] = not JapaHub.States[stateKey]
+            local isActive = JapaHub.States[stateKey]
+            
+            if isActive then
+                Button.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+                Button.Text = "✅ " .. name
+                Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+            else
+                Button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+                Button.Text = "❌ " .. name
+                Button.TextColor3 = Color3.fromRGB(200, 200, 200)
+            end
+            
+            if callback then
+                callback(isActive)
+            end
+        end)
+        
+        return Button
+    end
+    
+    -- BOTÕES
+    CreateToggle("Auto Farm", "AutoFarm", function(active)
+        if active then JapaHub:StartAutoFarm() else JapaHub:StopAutoFarm() end
+    end)
+    
+    CreateToggle("Auto Quest", "AutoQuest", function(active)
+        if active then JapaHub:StartAutoQuest() else JapaHub:StopAutoQuest() end
+    end)
+    
+    CreateToggle("Fast Attack", "FastAttack", function(active)
+        if active then JapaHub:StartFastAttack() else JapaHub:StopFastAttack() end
+    end)
+    
+    CreateToggle("Speed Boost", "SpeedBoost", function(active)
+        if active then JapaHub:EnableSpeedBoost() else JapaHub:DisableSpeedBoost() end
+    end)
+    
+    CreateToggle("Fly", "Fly", function(active)
+        if active then JapaHub:StartFly() else JapaHub:StopFly() end
+    end)
+    
+    CreateToggle("Aimbot", "Aimbot", function(active)
+        if active then JapaHub:StartAimbot() else JapaHub:StopAimbot() end
+    end)
+    
+    CreateToggle("ESP Players", "ESP", function(active)
+        if active then JapaHub:StartESP() else JapaHub:StopESP() end
+    end)
+    
+    CreateToggle("Auto Collect", "AutoCollect", function(active)
+        if active then JapaHub:StartAutoCollect() else JapaHub:StopAutoCollect() end
+    end)
+    
+    CreateToggle("Auto Stats", "AutoStats", function(active)
+        if active then JapaHub:StartAutoStats() else JapaHub:StopAutoStats() end
+    end)
+    
+    CreateToggle("Anti AFK", "AntiAFK", function(active)
+        -- Sempre ativo por padrão
+    end)
+    
+    -- BOTÃO FECHAR
+    local CloseBtn = Instance.new("TextButton")
+    CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+    CloseBtn.Position = UDim2.new(1, -35, 0, 5)
+    CloseBtn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+    CloseBtn.Text = "X"
+    CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    CloseBtn.TextSize = 16
+    CloseBtn.Font = Enum.Font.GothamBold
+    CloseBtn.Parent = MainFrame
+    
+    local CloseCorner = Instance.new("UICorner")
+    CloseCorner.CornerRadius = UDim.new(0, 6)
+    CloseCorner.Parent = CloseBtn
+    
+    CloseBtn.MouseButton1Click:Connect(function()
+        ScreenGui:Destroy()
+    end)
+    
+    -- TECLA PARA ABRIR/FECHAR (INSERT)
+    game:GetService("UserInputService").InputBegan:Connect(function(input)
+        if input.KeyCode == Enum.KeyCode.Insert then
+            MainFrame.Visible = not MainFrame.Visible
+        end
+    end)
+    
+    print("🎮 JAPA HUB GUI Carregado!")
+    print("⌨️ Pressione INSERT para abrir/fechar")
+end
+
+-- FUNÇÕES DO SISTEMA
+
+function JapaHub:StartAutoFarm()
+    self.States.AutoFarm = true
+    
+    spawn(function()
+        while self.States.AutoFarm do
+            safeCall(function()
+                local mob = self:GetNearestMob()
+                if mob then
+                    -- Altura realista: 6 studs (padrão humano)
+                    local height = self.Config.FarmHeight
+                    if mob.Name:find("Boss") or mob.Name:find("Raid") then
+                        height = 8 -- Boss maior = mais alto
+                    end
+                    
+                    -- Posicionar acima do mob
+                    local targetPos = mob.HumanoidRootPart.Position + Vector3.new(0, height, 0)
+                    hrp.CFrame = CFrame.new(targetPos, mob.HumanoidRootPart.Position)
+                    
+                    -- Ataque
+                    if self.States.FastAttack then
+                        self:DoFastAttack(mob)
+                    end
+                end
+            end)
+            wait(0.1)
+        end
+    end)
+end
+
+function JapaHub:StopAutoFarm()
+    self.States.AutoFarm = false
+end
+
+function JapaHub:StartFastAttack()
+    self.States.FastAttack = true
+end
+
+function JapaHub:StopFastAttack()
+    self.States.FastAttack = false
+end
+
+function JapaHub:DoFastAttack(target)
+    local tool = character:FindFirstChildOfClass("Tool")
+    if tool then
+        for i = 1, 3 do
+            tool:Activate()
+            wait(self.Config.AttackSpeed)
+        end
+    end
+end
+
+function JapaHub:EnableSpeedBoost()
+    self.States.SpeedBoost = true
+    humanoid.WalkSpeed = self.Config.SpeedValue
+    
+    spawn(function()
+        while self.States.SpeedBoost do
+            -- Variação anti-detect
+            humanoid.WalkSpeed = self.Config.SpeedValue + math.random(-5, 5)
+            wait(3)
+        end
+    end)
+end
+
+function JapaHub:DisableSpeedBoost()
+    self.States.SpeedBoost = false
+    humanoid.WalkSpeed = 16
+end
+
+function JapaHub:StartFly()
+    self.States.Fly = true
+    self.FlyPart = Instance.new("Part")
+    self.FlyPart.Size = Vector3.new(5, 1, 5)
+    self.FlyPart.Anchored = true
+    self.FlyPart.Transparency = 1
+    self.FlyPart.Parent = workspace
+    
+    spawn(function()
+        while self.States.Fly do
+            hrp.CFrame = hrp.CFrame + Vector3.new(0, 0.2, 0)
+            self.FlyPart.CFrame = hrp.CFrame * CFrame.new(0, -3, 0)
+            wait()
+        end
+    end)
+end
+
+function JapaHub:StopFly()
+    self.States.Fly = false
+    if self.FlyPart then
+        self.FlyPart:Destroy()
+    end
+end
+
+function JapaHub:StartAimbot()
+    self.States.Aimbot = true
+    
+    spawn(function()
+        while self.States.Aimbot do
+            safeCall(function()
+                local target = self:GetNearestPlayer()
+                if target and target.Character then
+                    local targetPos = target.Character.HumanoidRootPart.Position
+                    -- Mira suave (anti-detect)
+                    hrp.CFrame = hrp.CFrame:Lerp(CFrame.new(hrp.Position, targetPos), 0.1)
+                end
+            end)
+            wait(0.05)
+        end
+    end)
+end
+
+function JapaHub:StopAimbot()
+    self.States.Aimbot = false
+end
+
+function JapaHub:StartESP()
+    self.States.ESP = true
+    
+    for _, plr in pairs(game.Players:GetPlayers()) do
+        if plr ~= player and plr.Character then
+            self:AddESP(plr.Character)
+        end
+    end
+    
+    -- ESP em novos jogadores
+    game.Players.PlayerAdded:Connect(function(plr)
+        plr.CharacterAdded:Connect(function(char)
+            if self.States.ESP then
+                self:AddESP(char)
+            end
+        end)
+    end)
+end
+
+function JapaHub:StopESP()
+    self.States.ESP = false
+    for _, v in pairs(workspace:GetDescendants()) do
+        if v.Name == "JapaESP" then
+            v:Destroy()
+        end
+    end
+end
+
+function JapaHub:AddESP(character)
+    if character:FindFirstChild("JapaESP") then return end
+    
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "JapaESP"
+    highlight.FillColor = self.Config.ESPColor
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.7
+    highlight.OutlineTransparency = 0
+    highlight.Parent = character
+end
+
+function JapaHub:StartAutoCollect()
+    self.States.AutoCollect = true
+    
+    spawn(function()
+        while self.States.AutoCollect do
+            safeCall(function()
+                for _, item in pairs(workspace:GetDescendants()) do
+                    if item:IsA("BasePart") and (item.Name:find("Fruit") or item.Name:find("Chest")) then
+                        local dist = (hrp.Position - item.Position).Magnitude
+                        if dist < 200 then
+                            hrp.CFrame = CFrame.new(item.Position + Vector3.new(0, 5, 0))
+                            wait(0.5)
+                        end
+                    end
+                end
+            end)
+            wait(1)
+        end
+    end)
+end
+
+function JapaHub:StopAutoCollect()
+    self.States.AutoCollect = false
+end
+
+function JapaHub:StartAutoStats()
+    self.States.AutoStats = true
+    
+    spawn(function()
+        while self.States.AutoStats do
+            safeCall(function()
+                local points = player.Data.Points.Value
+                if points > 0 then
+                    game:GetService("ReplicatedStorage").Remotes["CommF_"]:InvokeServer("AddPoint", "Melee", points)
+                end
+            end)
+            wait(5)
+        end
+    end)
+end
+
+function JapaHub:StopAutoStats()
+    self.States.AutoStats = false
+end
+
+function JapaHub:StartAutoQuest()
+    self.States.AutoQuest = true
+    -- Implementação específica do jogo
+end
+
+function JapaHub:StopAutoQuest()
+    self.States.AutoQuest = false
+end
+
+-- FUNÇÕES AUXILIARES
+function JapaHub:GetNearestMob()
+    local nearest, minDist = nil, math.huge
+    for _, mob in pairs(workspace.Enemies:GetChildren()) do
+        if mob:FindFirstChild("Humanoid") and mob.Humanoid.Health > 0 then
+            local dist = (hrp.Position - mob.HumanoidRootPart.Position).Magnitude
+            if dist < minDist and dist < 300 then
+                minDist = dist
+                nearest = mob
+            end
+        end
+    end
+    return nearest
+end
+
+function JapaHub:GetNearestPlayer()
+    local nearest, minDist = nil, math.huge
+    for _, plr in pairs(game.Players:GetPlayers()) do
+        if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+            local dist = (hrp.Position - plr.Character.HumanoidRootPart.Position).Magnitude
+            if dist < minDist and dist < 500 then
+                minDist = dist
+                nearest = plr
+            end
+        end
+    end
+    return nearest
+end
+
+-- ANTI-AFK
+game:GetService("VirtualUser").Idled:Connect(function()
+    game:GetService("VirtualUser"):Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+    wait(1)
+    game:GetService("VirtualUser"):Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+end)
+
+-- INICIALIZAR
+JapaHub:CreateGUI()
+return JapaHub
